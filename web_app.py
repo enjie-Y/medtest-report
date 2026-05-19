@@ -25,7 +25,18 @@ HTML = r'''<!DOCTYPE html>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>电气安全自动测试与报告</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+	<script>
+	(function(){
+	var s=document.createElement('script');
+	s.src='https://cdn.bootcdn.net/ajax/libs/Chart.js/4.4.0/chart.umd.min.js';
+	s.onerror=function(){
+	var f=document.createElement('script');
+	f.src='https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js';
+	document.head.appendChild(f);
+	};
+	document.head.appendChild(s);
+	})();
+	</script>
 <style>
   :root{
     --bg:#f5f5f7;
@@ -172,9 +183,7 @@ function render(d){
   });
 
   if(window._chart)window._chart.destroy();
-  const ctx=document.getElementById('chart').getContext('2d');
-  const items=d.item_stats||[];
-  window._chart=new Chart(ctx,{type:'bar',data:{labels:items.map(i=>i.name),datasets:[{data:items.map(i=>i.rate),backgroundColor:items.map(i=>i.rate>=90?'#34c759':i.rate>=70?'#ff9500':'#ff3b30'),borderRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#86868b',font:{size:10}},grid:{display:false}},y:{min:0,max:100,ticks:{color:'#86868b',callback:v=>v+'%'},grid:{color:'#f0f0f5'}}}}});
+  try{const ctx=document.getElementById('chart').getContext('2d');const items=d.item_stats||[];window._chart=new Chart(ctx,{type:'bar',data:{labels:items.map(i=>i.name),datasets:[{data:items.map(i=>i.rate),backgroundColor:items.map(i=>i.rate>=90?'#34c759':i.rate>=70?'#ff9500':'#ff3b30'),borderRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#86868b',font:{size:10}},grid:{display:false}},y:{min:0,max:100,ticks:{color:'#86868b',callback:v=>v+'%'},grid:{color:'#f0f0f5'}}}}})}catch(e){console.warn('Chart.js failed, skip:',e.message)}
 }
 function h(v){return v==null?'-':String(v)}
 </script>
@@ -276,4 +285,29 @@ def api_report():
 
 
 if __name__ == "__main__":
-    app.run(debug=False, port=5002, host="127.0.0.1")
+    import socket
+    def _lan_ip():
+        try:
+            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            s.connect(("8.8.8.8", 80))
+            ip = s.getsockname()[0]
+            s.close()
+            return ip
+        except Exception:
+            return "127.0.0.1"
+
+    host = "0.0.0.0"
+    lan = _lan_ip()
+
+    # 屏蔽 Flask 开发服务器警告，让启动输出更干净
+    import logging
+    logging.getLogger("werkzeug").setLevel(logging.ERROR)
+
+    print("\n" + "=" * 56)
+    print("  MedTest Studio — GB 9706.1 电气安全自动测试系统")
+    print("=" * 56)
+    print(f"  本机访问:  http://127.0.0.1:5002")
+    print(f"  局域网访问: http://{lan}:5002")
+    print("=" * 56)
+    print("  按 Ctrl+C 停止服务\n")
+    app.run(debug=False, port=5002, host=host)
